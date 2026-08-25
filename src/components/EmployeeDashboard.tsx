@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { CameraInput } from './CameraInput';
-import { getPunchesForEmployee, addPunch, Punch, PunchType } from '../lib/storage';
+import { getPunchesForEmployee, addPunch, deletePunch, Punch, PunchType } from '../lib/storage';
 import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format, isToday } from 'date-fns';
-import { Clock, History, Camera as CameraIcon, LogOut, Calendar } from 'lucide-react';
+import { Clock, History, Camera as CameraIcon, LogOut, Calendar, X } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 export function EmployeeDashboard() {
@@ -117,6 +117,12 @@ export function EmployeeDashboard() {
 
     await addPunch(newPunch);
     setShowCustomTimeModal(false);
+    await loadPunches();
+  };
+
+  const handleDeletePunch = async (id: string | number | undefined) => {
+    if (!id) return;
+    await deletePunch(id);
     await loadPunches();
   };
 
@@ -250,10 +256,19 @@ export function EmployeeDashboard() {
                           }`}>
                             {punch.type === 'in' ? 'Clock In' : 'Clock Out'}
                           </span>
-                          <span className="text-sm text-gray-500 font-medium whitespace-nowrap flex flex-col items-end">
-                            {format(punch.timestamp, 'h:mm a')}
-                            {punch.isManualTime && <span className="text-[10px] text-indigo-500 uppercase tracking-wider font-bold">Manual Entry</span>}
-                          </span>
+                          <div className="flex items-center space-x-3">
+                            <span className="text-sm text-gray-500 font-medium whitespace-nowrap flex flex-col items-end">
+                              {format(punch.timestamp, 'h:mm a')}
+                              {punch.isManualTime && <span className="text-[10px] text-indigo-500 uppercase tracking-wider font-bold">Manual Entry</span>}
+                            </span>
+                            <button
+                              onClick={() => handleDeletePunch(punch.id)}
+                              className="text-gray-300 hover:text-rose-500 transition-colors p-1"
+                              title="Delete entry"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

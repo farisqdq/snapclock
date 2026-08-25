@@ -31,6 +31,13 @@ export async function addPunch(punch: Punch): Promise<void> {
   if (!res.ok) throw new Error('Failed to add punch');
 }
 
+export async function deletePunch(id: string | number): Promise<void> {
+  const res = await fetch(`/api/punches/${id}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error('Failed to delete punch');
+}
+
 export async function saveUserProfile(uid: string, data: any): Promise<void> {
   const res = await fetch('/api/users', {
     method: 'POST',

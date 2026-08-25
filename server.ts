@@ -158,6 +158,41 @@ app.get('/api/punches/employer/:employerId', async (req, res) => {
   }
 });
 
+app.delete('/api/punches/:id', async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const targetPunch = await db.query.punches.findFirst({
+      where: eq(punches.id, id)
+    });
+    
+    if (!targetPunch) {
+      return res.status(404).json({ error: 'Punch not found' });
+    }
+    
+    // Delete the target punch
+    await db.delete(punches).where(eq(punches.id, id));
+    
+    // If it was a clock-in, also delete the corresponding clock-out
+    if (targetPunch.type === 'in') {
+      const nextPunch = await db.query.punches.findFirst({
+        where: (punches, { and, eq, gt }) => and(
+          eq(punches.uid, targetPunch.uid),
+          gt(punches.timestamp, targetPunch.timestamp)
+        ),
+        orderBy: (punches, { asc }) => [asc(punches.timestamp)]
+      });
+      
+      if (nextPunch && nextPunch.type === 'out') {
+        await db.delete(punches).where(eq(punches.id, nextPunch.id));
+      }
+    }
+    
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

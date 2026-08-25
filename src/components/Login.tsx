@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
-import { auth, googleProvider } from '../lib/firebase';
-import { signInWithPopup } from 'firebase/auth';
-import { Clock, ShieldAlert, Sparkles } from 'lucide-react';
+import { auth } from '../lib/firebase';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { Clock, ShieldAlert, Sparkles, Mail, Lock } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 export function Login() {
   const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
   const { loginAsDemo } = useAuth();
 
-  const handleGoogleLogin = async () => {
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      if (isSignUp) {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
     } catch (err: any) {
-      setError(err.message || 'Failed to login');
+      setError(err.message || 'Failed to authenticate');
     }
   };
 
@@ -33,21 +42,54 @@ export function Login() {
               <ShieldAlert size={16} className="mt-0.5 flex-shrink-0" />
               <span>{error}</span>
             </div>
-            {error.includes('auth/unauthorized-domain') && (
-              <p className="text-xs text-rose-500 font-medium">
-                Tip: Since this preview or custom domain is not yet whitelisted in the Firebase Console, you can use the Sandbox mode below to test all features instantly!
-              </p>
-            )}
           </div>
         )}
 
-        <button
-          onClick={handleGoogleLogin}
-          className="w-full flex items-center justify-center space-x-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-3 rounded-xl font-medium transition-colors mb-6"
-        >
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo" className="w-5 h-5" />
-          <span>Continue with Google</span>
-        </button>
+        <form onSubmit={handleEmailAuth} className="mb-6 space-y-4">
+          <div className="space-y-1 relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Mail size={18} className="text-gray-400" />
+            </div>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email address"
+              required
+              className="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
+            />
+          </div>
+          <div className="space-y-1 relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Lock size={18} className="text-gray-400" />
+            </div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              required
+              className="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
+            />
+          </div>
+          
+          <button
+            type="submit"
+            className="w-full flex items-center justify-center bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-xl font-medium transition-colors"
+          >
+            {isSignUp ? 'Create Account' : 'Sign In'}
+          </button>
+        </form>
+
+        <div className="text-center mb-6">
+          <button
+            type="button"
+            onClick={() => setIsSignUp(!isSignUp)}
+            className="text-sm text-gray-500 hover:text-emerald-600 font-medium transition-colors"
+          >
+            {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
+          </button>
+        </div>
 
         <div className="relative flex items-center justify-center mb-6">
           <div className="border-t border-gray-100 w-full"></div>

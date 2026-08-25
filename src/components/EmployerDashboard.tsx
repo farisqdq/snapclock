@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
-import { getPunchesForEmployer, Punch } from '../lib/storage';
+import { getPunchesForEmployer, deletePunch, Punch } from '../lib/storage';
 import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format } from 'date-fns';
-import { Users, LogOut, Copy, Check } from 'lucide-react';
+import { Users, LogOut, Copy, Check, X } from 'lucide-react';
 
 export function EmployerDashboard() {
   const { profile, logout } = useAuth();
@@ -25,6 +25,14 @@ export function EmployerDashboard() {
       navigator.clipboard.writeText(profile.uid);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleDeletePunch = async (id: string | number | undefined) => {
+    if (!id) return;
+    await deletePunch(id);
+    if (profile?.uid) {
+      getPunchesForEmployer(profile.uid).then(data => setPunches(data));
     }
   };
 
@@ -96,7 +104,16 @@ export function EmployerDashboard() {
                                 <span>{punch.type === 'in' ? 'Clock In' : 'Clock Out'}</span>
                                 {punch.isManualTime && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] uppercase font-bold tracking-wider">Manual</span>}
                               </span>
-                              <span>{format(punch.timestamp, 'h:mm a')}</span>
+                              <div className="flex items-center space-x-2">
+                                <span>{format(punch.timestamp, 'h:mm a')}</span>
+                                <button
+                                  onClick={() => handleDeletePunch(punch.id)}
+                                  className="text-gray-300 hover:text-rose-500 transition-colors p-1"
+                                  title="Delete entry"
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
