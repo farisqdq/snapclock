@@ -19,6 +19,8 @@ export function EmployeeDashboard() {
   const [customTime, setCustomTime] = useState('');
   const [customDate, setCustomDate] = useState('');
 
+  const [isScanning, setIsScanning] = useState(false);
+
   useEffect(() => {
     loadPunches();
   }, [profile]);
@@ -30,17 +32,63 @@ export function EmployeeDashboard() {
     setLoading(false);
   };
 
-  const handleCapture = async (dataUrl: string, type: PunchType) => {
+  const handleCapture = async (dataUrl: string) => {
     if (!profile) return;
-    const newPunch: Punch = {
-      uid: profile.uid,
-      employerId: profile.employerId,
-      type,
-      timestamp: Date.now(),
-      photoDataUrl: dataUrl,
-    };
-    await addPunch(newPunch);
-    await loadPunches();
+    setIsScanning(true);
+    
+    try {
+      const res = await fetch('/api/scan-timesheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: dataUrl })
+      });
+      
+      const data = await res.json();
+      
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to scan timesheet');
+      }
+
+      if (data.entries && data.entries.length > 0) {
+        for (const entry of data.entries) {
+          if (!entry.date) continue;
+          
+          if (entry.clockIn) {
+            const dtIn = new Date(`${entry.date}T${entry.clockIn}`);
+            if (!isNaN(dtIn.getTime())) {
+              await addPunch({
+                uid: profile.uid,
+                employerId: profile.employerId,
+                type: 'in',
+                timestamp: dtIn.getTime(),
+                photoDataUrl: dataUrl,
+                isManualTime: true
+              });
+            }
+          }
+          if (entry.clockOut) {
+            const dtOut = new Date(`${entry.date}T${entry.clockOut}`);
+            if (!isNaN(dtOut.getTime())) {
+              await addPunch({
+                uid: profile.uid,
+                employerId: profile.employerId,
+                type: 'out',
+                timestamp: dtOut.getTime(),
+                photoDataUrl: dataUrl,
+                isManualTime: true
+              });
+            }
+          }
+        }
+        await loadPunches();
+      } else {
+        alert("No time entries could be found on that timesheet.");
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error parsing timesheet');
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   const handleManualPunch = async (type: PunchType) => {
@@ -119,9 +167,15 @@ export function EmployeeDashboard() {
           </div>
 
           <div className="space-y-4">
+            {isScanning && (
+              <div className="bg-emerald-50 text-emerald-700 p-4 rounded-2xl border border-emerald-100 flex items-center justify-center space-x-3 mb-4">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-emerald-600"></div>
+                <span className="font-medium">AI is scanning your timesheet...</span>
+              </div>
+            )}
             {!isCurrentlyClockedIn ? (
               <>
-                <CameraInput type="in" onCapture={handleCapture} />
+                <CameraInput onCapture={handleCapture} disabled={isScanning} />
                 <button
                   onClick={() => handleManualPunch('in')}
                   className="w-full flex items-center justify-center space-x-3 py-4 rounded-2xl text-lg font-semibold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition-transform active:scale-95"
@@ -139,7 +193,7 @@ export function EmployeeDashboard() {
               </>
             ) : (
               <>
-                <CameraInput type="out" onCapture={handleCapture} />
+                <CameraInput onCapture={handleCapture} disabled={isScanning} />
                 <button
                   onClick={() => handleManualPunch('out')}
                   className="w-full flex items-center justify-center space-x-3 py-4 rounded-2xl text-lg font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-transform active:scale-95"

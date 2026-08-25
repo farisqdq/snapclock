@@ -1,6 +1,3 @@
-import { db } from './firebase';
-import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc } from 'firebase/firestore';
-
 export type PunchType = 'in' | 'out';
 
 export interface Punch {
@@ -14,24 +11,31 @@ export interface Punch {
 }
 
 export async function getPunchesForEmployee(uid: string): Promise<Punch[]> {
-  const q = query(collection(db, 'punches'), where('uid', '==', uid));
-  const querySnapshot = await getDocs(q);
-  const punches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Punch));
-  return punches.sort((a, b) => b.timestamp - a.timestamp);
+  const res = await fetch(`/api/punches/employee/${uid}`);
+  if (!res.ok) throw new Error('Failed to get punches');
+  return res.json();
 }
 
 export async function getPunchesForEmployer(employerId: string): Promise<Punch[]> {
-  const q = query(collection(db, 'punches'), where('employerId', '==', employerId));
-  const querySnapshot = await getDocs(q);
-  const punches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Punch));
-  return punches.sort((a, b) => b.timestamp - a.timestamp);
+  const res = await fetch(`/api/punches/employer/${employerId}`);
+  if (!res.ok) throw new Error('Failed to get punches');
+  return res.json();
 }
 
 export async function addPunch(punch: Punch): Promise<void> {
-  const punchesRef = collection(db, 'punches');
-  await addDoc(punchesRef, punch);
+  const res = await fetch('/api/punches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(punch),
+  });
+  if (!res.ok) throw new Error('Failed to add punch');
 }
 
 export async function saveUserProfile(uid: string, data: any): Promise<void> {
-  await setDoc(doc(db, 'users', uid), data, { merge: true });
+  const res = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error('Failed to save user profile');
 }

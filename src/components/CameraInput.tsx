@@ -4,12 +4,11 @@ import { resizeImage } from '../lib/utils';
 import { PunchType } from '../lib/storage';
 
 interface CameraInputProps {
-  type: PunchType;
-  onCapture: (dataUrl: string, type: PunchType) => void;
+  onCapture: (dataUrl: string) => void;
   disabled?: boolean;
 }
 
-export function CameraInput({ type, onCapture, disabled = false }: CameraInputProps) {
+export function CameraInput({ onCapture, disabled = false }: CameraInputProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -18,7 +17,7 @@ export function CameraInput({ type, onCapture, disabled = false }: CameraInputPr
 
     try {
       const dataUrl = await resizeImage(file);
-      onCapture(dataUrl, type);
+      onCapture(dataUrl);
     } catch (error) {
       console.error('Error processing image:', error);
       alert('Failed to process image.');
@@ -34,8 +33,6 @@ export function CameraInput({ type, onCapture, disabled = false }: CameraInputPr
     fileInputRef.current?.click();
   };
 
-  const isClockIn = type === 'in';
-
   return (
     <div>
       <input
@@ -49,12 +46,10 @@ export function CameraInput({ type, onCapture, disabled = false }: CameraInputPr
       <button
         onClick={handleClick}
         disabled={disabled}
-        className={`w-full flex items-center justify-center space-x-3 py-4 rounded-2xl text-lg font-semibold text-white transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100 ${
-          isClockIn ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-rose-500 hover:bg-rose-600'
-        }`}
+        className={`w-full flex items-center justify-center space-x-3 py-4 rounded-2xl text-lg font-semibold text-white transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100 bg-emerald-500 hover:bg-emerald-600`}
       >
         <Camera size={24} />
-        <span>{isClockIn ? 'Clock In with Photo' : 'Clock Out with Photo'}</span>
+        <span>Scan Timesheet</span>
       </button>
     </div>
   );
