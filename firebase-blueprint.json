@@ -1,0 +1,95 @@
+{
+  "rulesVersion": "2",
+  "collections": [
+    {
+      "name": "users",
+      "path": "users/{userId}",
+      "description": "User profiles for employers and employees",
+      "readRules": [
+        "isOwner(userId)",
+        "isEmployerForUser(resource.data.employerId)"
+      ],
+      "writeRules": [
+        "isOwner(userId)"
+      ],
+      "fields": [
+        {
+          "name": "email",
+          "type": "string",
+          "description": "User email address"
+        },
+        {
+          "name": "displayName",
+          "type": "string",
+          "description": "User display name"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "User role: 'employer' or 'employee'"
+        },
+        {
+          "name": "employerId",
+          "type": "string",
+          "description": "If role is employee, the UID of their employer"
+        }
+      ]
+    },
+    {
+      "name": "punches",
+      "path": "punches/{punchId}",
+      "description": "Time tracking punches",
+      "readRules": [
+        "isOwner(resource.data.uid)",
+        "isEmployerForUser(resource.data.employerId)"
+      ],
+      "writeRules": [
+        "isOwner(request.resource.data.uid)"
+      ],
+      "fields": [
+        {
+          "name": "uid",
+          "type": "string",
+          "description": "Employee UID"
+        },
+        {
+          "name": "employerId",
+          "type": "string",
+          "description": "Employer UID"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "Punch type: 'in' or 'out'"
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "Unix timestamp of the punch"
+        },
+        {
+          "name": "photoDataUrl",
+          "type": "string",
+          "description": "Optional photo data"
+        },
+        {
+          "name": "isManualTime",
+          "type": "boolean",
+          "description": "Whether the time was manually chosen"
+        }
+      ]
+    }
+  ],
+  "customFunctions": [
+    {
+      "name": "isOwner",
+      "params": ["userId"],
+      "body": "return request.auth != null && request.auth.uid == userId;"
+    },
+    {
+      "name": "isEmployerForUser",
+      "params": ["employerId"],
+      "body": "return request.auth != null && request.auth.uid == employerId;"
+    }
+  ]
+}
