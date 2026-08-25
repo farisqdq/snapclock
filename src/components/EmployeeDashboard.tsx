@@ -5,11 +5,9 @@ import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format, isToday } from 'date-fns';
 import { Clock, History, Camera as CameraIcon, LogOut, Calendar } from 'lucide-react';
 import { useAuth } from './AuthProvider';
-import { auth } from '../lib/firebase';
-import { signOut } from 'firebase/auth';
 
 export function EmployeeDashboard() {
-  const { profile } = useAuth();
+  const { profile, logout } = useAuth();
   const [punches, setPunches] = useState<Punch[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -148,7 +146,7 @@ export function EmployeeDashboard() {
           </div>
           <h1 className="text-2xl font-bold">Hours Tracker</h1>
         </div>
-        <button onClick={() => signOut(auth)} className="text-gray-400 hover:text-gray-600">
+        <button onClick={logout} className="text-gray-400 hover:text-gray-600">
           <LogOut size={24} />
         </button>
       </header>

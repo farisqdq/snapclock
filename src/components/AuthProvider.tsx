@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { onAuthStateChanged, User as FirebaseUser, signOut as firebaseSignOut } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 
 export interface UserProfile {
   uid: string;
@@ -12,10 +11,12 @@ export interface UserProfile {
 }
 
 interface AuthContextType {
-  user: FirebaseUser | null;
+  user: any | null;
   profile: UserProfile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
+  loginAsDemo: (role: 'employer' | 'employee', employerId?: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -23,12 +24,14 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   refreshProfile: async () => {},
+  loginAsDemo: async () => {},
+  logout: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -52,7 +55,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const loginAsDemo = async (role: 'employer' | 'employee', employerId?: string) => {
+    const isEmp = role === 'employee';
+    const uid = isEmp ? 'demo_employee_123' : 'demo_employer_123';
+    const email = isEmp ? 'employee@example.com' : 'employer@example.com';
+    const displayName = isEmp ? 'Demo Employee' : 'Demo Employer';
+    
+    const demoUser = {
+      uid,
+      email,
+      displayName,
+    };
+    
+    const demoProfile: UserProfile = {
+      uid,
+      email,
+      displayName,
+      role,
+      employerId: isEmp ? (employerId || 'demo_employer_123') : uid,
+    };
+
+    try {
+      // Pre-save the profile to PostgreSQL db
+      await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(demoProfile),
+      });
+    } catch (e) {
+      console.error('Error auto-creating demo profile in DB:', e);
+    }
+
+    localStorage.setItem('snapclock_demo_user', JSON.stringify({ user: demoUser, profile: demoProfile }));
+    setUser(demoUser);
+    setProfile(demoProfile);
+  };
+
+  const logout = async () => {
+    localStorage.removeItem('snapclock_demo_user');
+    try {
+      await firebaseSignOut(auth);
+    } catch (e) {
+      console.error('Firebase signOut error:', e);
+    }
+    setUser(null);
+    setProfile(null);
+  };
+
   useEffect(() => {
+    // 1. Check for active demo session
+    const localDemoUser = localStorage.getItem('snapclock_demo_user');
+    if (localDemoUser) {
+      try {
+        const parsed = JSON.parse(localDemoUser);
+        if (parsed && parsed.user) {
+          setUser(parsed.user);
+          setProfile(parsed.profile);
+          setLoading(false);
+          return;
+        }
+      } catch (e) {
+        localStorage.removeItem('snapclock_demo_user');
+      }
+    }
+
+    // 2. Otherwise listen to Firebase auth
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
@@ -67,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, refreshProfile, loginAsDemo, logout }}>
       {children}
     </AuthContext.Provider>
   );

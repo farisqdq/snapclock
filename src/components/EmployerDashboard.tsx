@@ -4,11 +4,9 @@ import { getPunchesForEmployer, Punch } from '../lib/storage';
 import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format } from 'date-fns';
 import { Users, LogOut, Copy, Check } from 'lucide-react';
-import { auth } from '../lib/firebase';
-import { signOut } from 'firebase/auth';
 
 export function EmployerDashboard() {
-  const { profile } = useAuth();
+  const { profile, logout } = useAuth();
   const [punches, setPunches] = useState<Punch[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -50,7 +48,7 @@ export function EmployerDashboard() {
           </div>
           <h1 className="text-2xl font-bold">Team Dashboard</h1>
         </div>
-        <button onClick={() => signOut(auth)} className="text-gray-400 hover:text-gray-600">
+        <button onClick={logout} className="text-gray-400 hover:text-gray-600">
           <LogOut size={24} />
         </button>
       </header>
@@ -71,7 +69,7 @@ export function EmployerDashboard() {
           <h3 className="font-semibold text-gray-700 px-2">Team Activity</h3>
           
           {Object.entries(employeeMap).map(([uid, empPunches]) => {
-            const groupedByDay = groupPunchesByDay(empPunches);
+            const groupedByDay = groupPunchesByDay(empPunches as Punch[]);
             
             return (
               <div key={uid} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">

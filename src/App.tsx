@@ -1,11 +1,11 @@
 import React from 'react';
 import { AuthProvider } from './components/AuthProvider';
-import { Main } from './Main';
+import { Main as AppRouter } from './AppRouter';
 
 export default function App() {
   return (
     <AuthProvider>
-      <Main />
+      <AppRouter />
     </AuthProvider>
   );
 }

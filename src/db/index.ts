@@ -1,4 +1,5 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
+import * as schema from './schema';
 import pkg from 'pg';
 const { Pool } = pkg;
 
@@ -8,4 +9,4 @@ const pool = new Pool({
   connectionString: dbUrl,
 });
 
-export const db = drizzle(pool);
+export const db = drizzle(pool, { schema });
