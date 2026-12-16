@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
+import { HoldButton } from './transitions';
 import { getPunchesForEmployer, deletePunch, Punch } from '../lib/storage';
 import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format } from 'date-fns';
@@ -106,13 +107,14 @@ export function EmployerDashboard() {
                               </span>
                               <div className="flex items-center space-x-2">
                                 <span>{format(punch.timestamp, 'h:mm a')}</span>
-                                <button
-                                  onClick={() => handleDeletePunch(punch.id)}
-                                  className="text-gray-300 hover:text-rose-500 transition-colors p-1"
-                                  title="Delete entry"
+                                <HoldButton
+                                  onConfirm={() => handleDeletePunch(punch.id)}
+                                  fillClassName="bg-rose-100"
+                                  className="text-gray-300 hover:text-rose-500 transition-colors p-1 rounded-full"
+                                  title="Press and hold to delete entry"
                                 >
                                   <X size={14} />
-                                </button>
+                                </HoldButton>
                               </div>
                             </div>
                           ))}

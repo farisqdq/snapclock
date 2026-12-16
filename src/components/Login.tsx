@@ -3,6 +3,7 @@ import { auth } from '../lib/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { Clock, ShieldAlert, Sparkles, Mail, Lock } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { MagneticButton } from './transitions';
 
 export function Login() {
   const [error, setError] = useState('');
@@ -73,12 +74,12 @@ export function Login() {
             />
           </div>
           
-          <button
+          <MagneticButton
             type="submit"
-            className="w-full flex items-center justify-center bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-xl font-medium transition-colors"
+            className="w-full flex items-center justify-center bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-xl font-medium"
           >
             {isSignUp ? 'Create Account' : 'Sign In'}
-          </button>
+          </MagneticButton>
         </form>
 
         <div className="text-center mb-6">

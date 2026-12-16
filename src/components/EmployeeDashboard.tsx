@@ -5,6 +5,7 @@ import { groupPunchesByDay, calculateHours } from '../lib/utils';
 import { format, isToday } from 'date-fns';
 import { Clock, History, Camera as CameraIcon, LogOut, Calendar, X } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { HoldButton } from './transitions';
 
 export function EmployeeDashboard() {
   const { profile, logout } = useAuth();
@@ -261,13 +262,14 @@ export function EmployeeDashboard() {
                               {format(punch.timestamp, 'h:mm a')}
                               {punch.isManualTime && <span className="text-[10px] text-indigo-500 uppercase tracking-wider font-bold">Manual Entry</span>}
                             </span>
-                            <button
-                              onClick={() => handleDeletePunch(punch.id)}
-                              className="text-gray-300 hover:text-rose-500 transition-colors p-1"
-                              title="Delete entry"
+                            <HoldButton
+                              onConfirm={() => handleDeletePunch(punch.id)}
+                              fillClassName="bg-rose-100"
+                              className="text-gray-300 hover:text-rose-500 transition-colors p-1 rounded-full"
+                              title="Press and hold to delete entry"
                             >
                               <X size={16} />
-                            </button>
+                            </HoldButton>
                           </div>
                         </div>
                       </div>
