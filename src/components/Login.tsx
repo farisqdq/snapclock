@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { auth } from '../lib/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { Clock, ShieldAlert, Sparkles, Mail, Lock } from 'lucide-react';
+import { Clock, ShieldAlert, Mail, Lock } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { MagneticButton } from './transitions';
 
@@ -12,6 +12,12 @@ export function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [touched, setTouched] = useState({ email: false, password: false });
   const { loginAsDemo } = useAuth();
+  const LAST_KEY = 'snapclock:lastAuth';
+  const [showEmail, setShowEmail] = useState(false);
+  const [lastUsed, setLastUsed] = useState<string | null>(null);
+  React.useEffect(() => { try { setLastUsed(localStorage.getItem(LAST_KEY)); } catch { /* ignore */ } }, []);
+  const remember = (m: string) => { try { localStorage.setItem(LAST_KEY, m); } catch { /* ignore */ } };
+  const Pill = () => <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Last used</span>;
 
   const emailErr = !email.trim() ? 'Enter your email address.' : !/^\S+@\S+\.\S+$/.test(email.trim()) ? "That email doesn't look right. It should look like name@example.com." : '';
   const passwordErr = !password ? 'Enter your password.' : isSignUp && password.length < 6 ? 'Use at least 6 characters.' : '';
@@ -40,6 +46,7 @@ export function Login() {
       } else {
         await signInWithEmailAndPassword(auth, email.trim(), password);
       }
+      remember('email');
     } catch (err: any) {
       setError(friendly(err));
     }
@@ -49,11 +56,11 @@ export function Login() {
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
       <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 max-w-sm w-full">
         <div className="text-center">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <Clock size={32} />
+          <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <Clock size={28} />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Hours Tracker</h1>
-          <p className="text-gray-500 mb-8">Sign in to track your time or manage your team.</p>
+          <h1 className="text-2xl font-bold text-gray-900 mt-0">Hours Tracker</h1>
+          <div className="mb-8" />
         </div>
         
         {error && (
@@ -65,7 +72,16 @@ export function Login() {
           </div>
         )}
 
-        <form onSubmit={handleEmailAuth} className="mb-6 space-y-4" noValidate>
+        <button
+          type="button"
+          onClick={() => setShowEmail(true)}
+          className={`w-full flex items-center justify-center bg-gray-900 hover:bg-gray-800 text-white py-3.5 rounded-xl font-medium ${showEmail ? 'hidden' : ''}`}
+        >
+          Continue with email{lastUsed === 'email' && <Pill />}
+        </button>
+
+        {showEmail && (
+        <form onSubmit={handleEmailAuth} className="mb-4 space-y-4" noValidate>
           <div>
             <div className={`fl has-prefix ${touched.email && emailErr ? 'invalid' : ''}`}>
               <span className="fl-prefix icon" aria-hidden="true"><Mail size={18} /></span>
@@ -117,8 +133,10 @@ export function Login() {
             {isSignUp ? 'Create Account' : 'Sign In'}
           </MagneticButton>
         </form>
+        )}
 
-        <div className="text-center mb-6">
+        {showEmail && (
+        <div className="text-center mb-2">
           <button
             type="button"
             onClick={() => setIsSignUp(!isSignUp)}
@@ -127,27 +145,24 @@ export function Login() {
             {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
           </button>
         </div>
+        )}
 
-        <div className="relative flex items-center justify-center mb-6">
-          <div className="border-t border-gray-100 w-full"></div>
-          <span className="bg-white px-3 text-xs text-gray-400 font-medium uppercase tracking-wider absolute">Or Sandbox Mode</span>
-        </div>
-
-        <div className="space-y-3">
-          <button
-            onClick={() => loginAsDemo('employee')}
-            className="w-full flex items-center justify-center space-x-2 bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 py-3 rounded-xl font-semibold transition-colors border border-emerald-100"
-          >
-            <Sparkles size={16} />
-            <span>Login as Demo Employee</span>
-          </button>
-          <button
-            onClick={() => loginAsDemo('employer')}
-            className="w-full flex items-center justify-center space-x-2 bg-blue-50 hover:bg-blue-100/80 text-blue-700 py-3 rounded-xl font-semibold transition-colors border border-blue-100"
-          >
-            <Sparkles size={16} />
-            <span>Login as Demo Employer</span>
-          </button>
+        <div className="mt-6 pt-5 border-t border-gray-100">
+          <p className="text-xs text-gray-400 mb-2 text-center">Just looking?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => { remember('demo-employee'); loginAsDemo('employee'); }}
+              className="min-h-[44px] flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 px-2 rounded-xl text-sm font-medium transition-colors border border-gray-200"
+            >
+              Demo employee{lastUsed === 'demo-employee' && <Pill />}
+            </button>
+            <button
+              onClick={() => { remember('demo-employer'); loginAsDemo('employer'); }}
+              className="min-h-[44px] flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 px-2 rounded-xl text-sm font-medium transition-colors border border-gray-200"
+            >
+              Demo employer{lastUsed === 'demo-employer' && <Pill />}
+            </button>
+          </div>
         </div>
       </div>
     </div>
