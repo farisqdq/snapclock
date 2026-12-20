@@ -1,1 +1,38 @@
 @import "tailwindcss";
+
+/* Design polish */
+::selection {
+  background: #059669;
+  color: #fff;
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+body {
+  overflow-x: clip;
+}
+
+button,
+[role="button"] {
+  white-space: nowrap;
+}
+
+code,
+kbd,
+pre,
+.font-mono {
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+
+@supports (height: 100svh) {
+  .min-h-screen {
+    min-height: 100svh;
+  }
+}
