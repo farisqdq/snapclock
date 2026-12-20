@@ -9,11 +9,13 @@ export function RoleSelection() {
   const [employerId, setEmployerId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [idTouched, setIdTouched] = useState(false);
+  const idErr = role === 'employee' && !employerId.trim() ? 'Enter the Employer ID your employer gave you.' : '';
 
   const handleSubmit = async () => {
     if (!role || !user) return;
-    if (role === 'employee' && !employerId) {
-      setError('Please enter your Employer ID');
+    if (idErr) {
+      setIdTouched(true);
       return;
     }
 
@@ -26,7 +28,7 @@ export function RoleSelection() {
         email: user.email,
         displayName: user.displayName,
         role: role,
-        employerId: role === 'employee' ? employerId : user.uid,
+        employerId: role === 'employee' ? employerId.trim() : user.uid,
       });
       await refreshProfile();
     } catch (err: any) {
@@ -74,14 +76,24 @@ export function RoleSelection() {
 
         {role === 'employee' && (
           <div className="mb-8">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Employer ID</label>
-            <input
-              type="text"
-              value={employerId}
-              onChange={(e) => setEmployerId(e.target.value)}
-              placeholder="Ask your employer for their ID"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
+            <div className={`fl ${idTouched && idErr ? 'invalid' : ''}`}>
+              <input
+                id="employer-id"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={employerId}
+                onChange={(e) => setEmployerId(e.target.value)}
+                onBlur={() => setIdTouched(true)}
+                placeholder=" "
+                aria-invalid={!!(idTouched && idErr)}
+                aria-describedby="employer-id-help"
+                className="w-full px-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <label htmlFor="employer-id">Employer ID</label>
+            </div>
+            {idTouched && idErr ? <p id="employer-id-help" className="fl-err">{idErr}</p> : <p id="employer-id-help" className="fl-hint">Ask your employer for their ID.</p>}
           </div>
         )}
 
@@ -90,6 +102,7 @@ export function RoleSelection() {
         <button
           onClick={handleSubmit}
           disabled={!role || loading}
+          aria-disabled={!role || loading}
           className="w-full bg-emerald-500 text-white py-4 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-emerald-600 transition-colors"
         >
           {loading ? 'Saving...' : 'Continue'}

@@ -10,19 +10,38 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
+  const [touched, setTouched] = useState({ email: false, password: false });
   const { loginAsDemo } = useAuth();
+
+  const emailErr = !email.trim() ? 'Enter your email address.' : !/^\S+@\S+\.\S+$/.test(email.trim()) ? "That email doesn't look right. It should look like name@example.com." : '';
+  const passwordErr = !password ? 'Enter your password.' : isSignUp && password.length < 6 ? 'Use at least 6 characters.' : '';
+  const friendly = (err: any) => {
+    switch (err?.code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found': return "That email and password don't match. Try again, or create an account.";
+      case 'auth/email-already-in-use': return 'An account with this email already exists. Try signing in instead.';
+      case 'auth/weak-password': return 'Use at least 6 characters for your password.';
+      case 'auth/invalid-email': return "That email doesn't look right.";
+      case 'auth/too-many-requests': return 'Too many tries. Wait a minute and try again.';
+      case 'auth/network-request-failed': return "Couldn't reach the server. Check your connection and try again.";
+      default: return err?.message || 'Failed to authenticate';
+    }
+  };
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setTouched({ email: true, password: true });
+    if (emailErr || passwordErr) return;
     try {
       if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email.trim(), password);
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, email.trim(), password);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to authenticate');
+      setError(friendly(err));
     }
   };
 
@@ -46,32 +65,49 @@ export function Login() {
           </div>
         )}
 
-        <form onSubmit={handleEmailAuth} className="mb-6 space-y-4">
-          <div className="space-y-1 relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail size={18} className="text-gray-400" />
+        <form onSubmit={handleEmailAuth} className="mb-6 space-y-4" noValidate>
+          <div>
+            <div className={`fl has-prefix ${touched.email && emailErr ? 'invalid' : ''}`}>
+              <span className="fl-prefix icon" aria-hidden="true"><Mail size={18} /></span>
+              <input
+                id="login-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => setTouched(t => ({ ...t, email: true }))}
+                placeholder=" "
+                required
+                aria-invalid={!!(touched.email && emailErr)}
+                aria-describedby={touched.email && emailErr ? 'login-email-err' : undefined}
+                className="w-full pr-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
+              />
+              <label htmlFor="login-email">Email address</label>
             </div>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email address"
-              required
-              className="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
-            />
+            {touched.email && emailErr && <p id="login-email-err" className="fl-err">{emailErr}</p>}
           </div>
-          <div className="space-y-1 relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Lock size={18} className="text-gray-400" />
+          <div>
+            <div className={`fl has-prefix ${touched.password && passwordErr ? 'invalid' : ''}`}>
+              <span className="fl-prefix icon" aria-hidden="true"><Lock size={18} /></span>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onBlur={() => setTouched(t => ({ ...t, password: true }))}
+                placeholder=" "
+                required
+                aria-invalid={!!(touched.password && passwordErr)}
+                aria-describedby={touched.password && passwordErr ? 'login-password-err' : undefined}
+                className="w-full pr-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
+              />
+              <label htmlFor="login-password">Password</label>
             </div>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              required
-              className="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-all"
-            />
+            {touched.password && passwordErr && <p id="login-password-err" className="fl-err">{passwordErr}</p>}
           </div>
           
           <MagneticButton
