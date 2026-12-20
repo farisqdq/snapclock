@@ -19,6 +19,7 @@ export function EmployeeDashboard() {
   const [customDate, setCustomDate] = useState('');
 
   const [isScanning, setIsScanning] = useState(false);
+  const [pulse, setPulse] = useState(0); // bumps on a successful save -> one confirm ring
 
   useEffect(() => {
     loadPunches();
@@ -80,6 +81,7 @@ export function EmployeeDashboard() {
           }
         }
         await loadPunches();
+        setPulse(p => p + 1);
       } else {
         alert("No time entries could be found on that timesheet.");
       }
@@ -98,8 +100,14 @@ export function EmployeeDashboard() {
       type,
       timestamp: Date.now(),
     };
-    await addPunch(newPunch);
-    await loadPunches();
+    // Optimistic: show the new state right away, then sync.
+    setPunches(prev => [newPunch, ...prev]);
+    setPulse(p => p + 1);
+    try {
+      await addPunch(newPunch);
+    } finally {
+      await loadPunches();
+    }
   };
 
   const submitCustomTime = async () => {
@@ -116,8 +124,9 @@ export function EmployeeDashboard() {
       isManualTime: true
     };
 
-    await addPunch(newPunch);
     setShowCustomTimeModal(false);
+    await addPunch(newPunch);
+    setPulse(p => p + 1);
     await loadPunches();
   };
 
@@ -153,7 +162,7 @@ export function EmployeeDashboard() {
           </div>
           <h1 className="text-2xl font-bold">Hours Tracker</h1>
         </div>
-        <button onClick={logout} className="text-gray-400 hover:text-gray-600">
+        <button onClick={logout} aria-label="Log out" className="min-w-11 min-h-11 -mr-2 inline-flex items-center justify-center text-gray-400 hover:text-gray-600">
           <LogOut size={24} />
         </button>
       </header>
@@ -162,7 +171,7 @@ export function EmployeeDashboard() {
         <section className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wider">Today's Hours</h2>
-            <div className={`px-3 py-1 rounded-full text-xs font-semibold ${isCurrentlyClockedIn ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
+            <div key={pulse} className={`px-3 py-1 rounded-full text-xs font-semibold ${pulse > 0 ? 'confirm-pulse ' : ''}${isCurrentlyClockedIn ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
               {isCurrentlyClockedIn ? 'Clocked In' : 'Clocked Out'}
             </div>
           </div>
@@ -265,7 +274,7 @@ export function EmployeeDashboard() {
                             <HoldButton
                               onConfirm={() => handleDeletePunch(punch.id)}
                               fillClassName="bg-rose-100"
-                              className="text-gray-300 hover:text-rose-500 transition-colors p-1 rounded-full"
+                              className="text-gray-300 hover:text-rose-500 transition-colors min-w-11 min-h-11 -m-3.5 inline-flex items-center justify-center rounded-full"
                               title="Press and hold to delete entry"
                             >
                               <X size={16} />

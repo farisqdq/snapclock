@@ -57,7 +57,7 @@ export function EmployerDashboard() {
           </div>
           <h1 className="text-2xl font-bold">Team Dashboard</h1>
         </div>
-        <button onClick={logout} className="text-gray-400 hover:text-gray-600">
+        <button onClick={logout} aria-label="Log out" className="min-w-11 min-h-11 -mr-2 inline-flex items-center justify-center text-gray-400 hover:text-gray-600">
           <LogOut size={24} />
         </button>
       </header>
@@ -68,8 +68,14 @@ export function EmployerDashboard() {
           <p className="text-sm text-gray-500 mb-4">Share this code with your employees so they can link their accounts.</p>
           <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
             <code className="flex-1 font-mono text-gray-800">{profile?.uid}</code>
-            <button onClick={handleCopyId} className="p-2 text-gray-500 hover:bg-white rounded-lg border border-transparent hover:border-gray-200">
-              {copied ? <Check size={20} className="text-emerald-500" /> : <Copy size={20} />}
+            <button
+              onClick={handleCopyId}
+              aria-label={copied ? 'Copied' : 'Copy employer ID'}
+              className={`min-w-11 min-h-11 inline-flex items-center justify-center text-gray-500 hover:bg-white rounded-lg border border-transparent hover:border-gray-200 ${copied ? 'confirm-pulse' : ''}`}
+            >
+              <span key={copied ? 'check' : 'copy'} className="icon-swap">
+                {copied ? <Check size={20} className="text-emerald-500" /> : <Copy size={20} />}
+              </span>
             </button>
           </div>
         </section>
@@ -110,7 +116,7 @@ export function EmployerDashboard() {
                                 <HoldButton
                                   onConfirm={() => handleDeletePunch(punch.id)}
                                   fillClassName="bg-rose-100"
-                                  className="text-gray-300 hover:text-rose-500 transition-colors p-1 rounded-full"
+                                  className="text-gray-300 hover:text-rose-500 transition-colors min-w-11 min-h-11 -m-3.5 inline-flex items-center justify-center rounded-full"
                                   title="Press and hold to delete entry"
                                 >
                                   <X size={14} />
